@@ -74,10 +74,12 @@ De server praat met één plek, de Picnic-API op `storefront-prod.<land>.picnici
 | `remove_from_cart` | Haalt een aantal van een product weg. |
 | `clear_cart` | Maakt het winkelmandje leeg. |
 | `search_recipes` | Doorzoekt de recepten van Picnic en je eigen recepten. Geeft id, naam, duur en labels zoals Vegan. |
+| `list_own_recipes` | Lijst je eigen recepten (tabblad "Mijn recepten" in de app) met id en naam; gebruik `get_recipe` met het id om er een te openen. `search_recipes` alone surfacing own recipes is not guaranteed. |
 | `get_recipe` | Toont een recept met bereidingsstappen, ingrediënten met het bijbehorende product, hoeveelheden en voedingswaarden per portie. |
 | `add_recipe_to_cart` | Voegt de ingrediënten van een recept toe aan het winkelmandje zoals de knop alles toevoegen in de app, met porties en optionele ingrediënten om mee te nemen of over te slaan. |
 | `remove_recipe_from_cart` | Haalt de ingrediënten van een recept weer uit het winkelmandje. |
 | `create_recipe` | Slaat een eigen recept op in de Picnic-app („Eigen recept”) met een naam, porties en product-id's van de ingrediënten. Raakt het winkelmandje niet aan. |
+| `update_recipe` | Vervangt de producten en porties van een eigen recept, id en naam blijven gelijk. De naam kan niet worden gewijzigd. |
 | `delete_recipe` | Verwijdert een recept dat je met `create_recipe` hebt gemaakt. |
 | `get_delivery_slots` | Toont boekbare bezorgvensters voor het huidige winkelmandje, het vroegste eerst. Boekt er geen. |
 | `get_order_history` | Toont de laatste afgeronde bezorgingen met datum, bezorgvenster en betaald bedrag. De producten zijn niet inbegrepen. |

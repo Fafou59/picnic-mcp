@@ -14,7 +14,7 @@ This skill describes how to use the Picnic tools in this plugin. Everything here
 
 ## From a recipe to a cart
 
-1. Get the ingredients. For a Picnic recipe, call `search_recipes` and then `get_recipe`. The result lists each ingredient with a `kind`: `needed`, `probably_at_home`, `pantry` or `alternative`.
+1. Get the ingredients. For a Picnic recipe, call `search_recipes` and then `get_recipe`. For the user's own recipes, call `list_own_recipes` first (`search_recipes` may not surface them), then `get_recipe` with the id. The result lists each ingredient with a `kind`: `needed`, `probably_at_home`, `pantry` or `alternative`.
 2. If the user wants a choice of products (cheapest, organic, best value), call `find_ingredients` with one item per ingredient, an amount where known, and the user's preference. It ranks products and gives the packs to buy and the total cost. It does not touch the cart.
 3. Show the picks and the total, and let the user change them. Brand and pack size are the user's decision.
 4. Only then add to the cart with `add_to_cart` (packs as the count), or use `add_recipe_to_cart` to add a whole Picnic recipe as the app's "add all" does.

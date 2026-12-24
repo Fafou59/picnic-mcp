@@ -34,7 +34,13 @@ class FakeClient:
     def get_cart(self):
         return {"total_price": 0, "items": []}
 
-    def create_recipe(self, name, portions, ingredients):
+    def list_own_recipes(self):
+        return [{"id": "5cd1376dad2843a998f6e114b078b1a9", "name": "📝 Quiche"}]
+
+    def create_recipe(self, name, portions, ingredients, recipe_id=None):
+        if recipe_id:
+            self.calls.append(("update_recipe", recipe_id, name, portions, ingredients))
+            return {"sellingGroupId": recipe_id}
         self.calls.append(("create_recipe", name, portions, ingredients))
         return {"sellingGroupId": "5cd1376dad2843a998f6e114b078b1a9"}
 
@@ -191,6 +197,28 @@ class ToolTests(unittest.TestCase):
         ]:
             self.assertTrue(call("create_recipe", args)["result"]["isError"], args)
         self.assertEqual(self.fake.calls, [])
+
+    def test_update_recipe_keeps_the_id_and_the_name(self):
+        rid = "5cd1376dad2843a998f6e114b078b1a9"
+        r = call("update_recipe", {"recipe_id": rid, "portions": 4, "ingredients": [{"product_id": "s1", "quantity": 2}]})
+        self.assertFalse(r["result"]["isError"], r)
+        self.assertEqual(self.fake.calls, [("update_recipe", rid, "📝 Quiche", 4, {"s1": 2})])
+
+    def test_update_recipe_refuses_a_new_name_and_unknown_recipes(self):
+        rid, good = "5cd1376dad2843a998f6e114b078b1a9", [{"product_id": "s1"}]
+        for args in [
+            {"recipe_id": rid, "portions": 4, "ingredients": good, "name": "✅ Quiche"},
+            {"recipe_id": self.RID, "portions": 4, "ingredients": good},
+            {"recipe_id": rid, "ingredients": good},
+            {"recipe_id": rid, "portions": 4, "ingredients": []},
+        ]:
+            self.assertTrue(call("update_recipe", args)["result"]["isError"], args)
+        self.assertEqual(self.fake.calls, [])
+
+    def test_find_ingredients_validates_the_new_options(self):
+        items = [{"query": "x"}]
+        for extra in [{"max_leftover_percent": -1}, {"max_leftover_percent": True}, {"alternatives": 11}, {"avoid_organic": "no"}]:
+            self.assertTrue(call("find_ingredients", {"items": items, **extra})["result"]["isError"], extra)
 
     def test_delete_recipe_accepts_only_a_hex_id(self):
         rid = "5cd1376dad2843a998f6e114b078b1a9"

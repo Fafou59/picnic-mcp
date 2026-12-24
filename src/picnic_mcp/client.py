@@ -155,14 +155,15 @@ class PicnicClient:
     def clear_cart(self):
         return self._post("/cart/clear")
 
-    def create_recipe(self, name: str, portions: int, ingredients: dict):
+    def create_recipe(self, name: str, portions: int, ingredients: dict, recipe_id: str | None = None):
         """Create a user-defined recipe ("Eigenes Rezept"). Ingredients map selling-unit id to quantity.
 
         The app posts to a "task" endpoint with the data wrapped in a payload. The response holds
-        the new recipe's id as "sellingGroupId".
+        the new recipe's id as "sellingGroupId". With recipe_id the existing recipe is replaced and
+        keeps its id.
         """
         payload = {
-            "id": None,
+            "id": recipe_id,
             "name": name,
             "portions": int(portions),
             "selling_unit_quantities_by_id": {str(k): int(v) for k, v in ingredients.items()},
@@ -179,6 +180,33 @@ class PicnicClient:
         # Recipe search is the normal search endpoint with is_recipe=true.
         query = urllib.parse.urlencode({"is_recipe": "true", "search_term": term})
         return self._get("/pages/search-page-results?" + query)
+
+    def list_own_recipes(self):
+        """The user's own recipes (the app's "Mes recettes" tab), from the cookbook page's
+        USER_DEFINED_RECIPES segment. Returns [{id, name}]."""
+        payload = self._get("/pages/cookbook-page-content")
+        out, seen = [], set()
+
+        def walk(node):
+            if isinstance(node, dict):
+                ana = node.get("analytics")
+                ctxs = ana.get("contexts", []) if isinstance(ana, dict) else (ana if isinstance(ana, list) else [])
+                seg = any(isinstance(c, dict) and (c.get("data") or {}).get("segment_type") == "USER_DEFINED_RECIPES" for c in ctxs)
+                rec = None
+                for c in ctxs:
+                    if isinstance(c, dict) and str(c.get("schema", "")).startswith("iglu:tech.picnic.snowplow.analytics/recipe"):
+                        rec = c.get("data") or {}
+                if seg and rec and rec.get("recipe_id") not in seen:
+                    seen.add(rec["recipe_id"])
+                    out.append({"id": rec.get("recipe_id"), "name": rec.get("recipe_name")})
+                for v in node.values():
+                    walk(v)
+            elif isinstance(node, list):
+                for v in node:
+                    walk(v)
+
+        walk(payload)
+        return out
 
     def get_recipe_page(self, recipe_id: str):
         return self._get("/pages/selling-group-details-page?selling_group_id=" + urllib.parse.quote(str(recipe_id), safe=""))

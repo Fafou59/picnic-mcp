@@ -142,7 +142,7 @@ def tool_start_login(args):
 MAX_FINDER_ITEMS = 20
 
 
-def _finder_item(item, default_preference):
+def _finder_item(item, default_preference, options=None):
     if not isinstance(item, dict):
         raise ValueError("each item must be an object with a query")
     query = item.get("query")
@@ -157,6 +157,7 @@ def _finder_item(item, default_preference):
         item.get("preference", default_preference),
         item.get("amount"),
         exclude,
+        **(options or {}),
     )
     return result
 
@@ -168,11 +169,21 @@ def tool_find_ingredients(args):
     default = args.get("preference", "cheapest")
     if default not in finder.PREFERENCES:
         raise ValueError(f"preference must be one of {', '.join(finder.PREFERENCES)}")
+    percent = args.get("max_leftover_percent")
+    if percent is not None and (isinstance(percent, bool) or not isinstance(percent, (int, float)) or percent < 0):
+        raise ValueError("max_leftover_percent must be a number of 0 or more")
+    alternatives = args.get("alternatives", 3)
+    if isinstance(alternatives, bool) or not isinstance(alternatives, int) or not 0 <= alternatives <= 10:
+        raise ValueError("alternatives must be an integer from 0 to 10")
+    avoid_organic = args.get("avoid_organic", False)
+    if not isinstance(avoid_organic, bool):
+        raise ValueError("avoid_organic must be true or false")
+    options = {"limit": alternatives, "max_leftover_percent": percent, "avoid_organic": avoid_organic}
     get_client()  # create the client once before the worker threads share it
 
     def one(item):
         try:
-            return _finder_item(item, default)
+            return _finder_item(item, default, options)
         except PicnicAuthError:
             raise
         except (ValueError, PicnicError) as exc:
@@ -221,6 +232,26 @@ def tool_create_recipe(args):
     return {"recipe_id": recipe_id, "name": name.strip(), "portions": portions, "ingredient_count": len(ingredients)}
 
 
+def tool_update_recipe(args):
+    """Replace the ingredients of an own recipe. The name is read from Picnic and sent back as it is."""
+    recipe_id = _recipe_id(args)
+    if "name" in args:
+        raise ValueError("the name cannot be changed here, the user renames recipes in the Picnic app")
+    portions = args.get("portions")
+    if isinstance(portions, bool) or not isinstance(portions, int) or not 1 <= portions <= MAX_PORTIONS:
+        raise ValueError(f"portions must be an integer from 1 to {MAX_PORTIONS}")
+    ingredients = _ingredients(args)
+    client = get_client()
+    name = next((r["name"] for r in client.list_own_recipes() if r["id"] == recipe_id), None)
+    if not name:
+        raise ValueError("this is not one of the user's own recipes, see list_own_recipes")
+    result = client.create_recipe(name, portions, ingredients, recipe_id)
+    returned = result.get("sellingGroupId") if isinstance(result, dict) else None
+    if returned != recipe_id:
+        raise PicnicError(f"Picnic did not update the recipe in place, it returned id {returned}")
+    return {"recipe_id": recipe_id, "name": name, "portions": portions, "ingredient_count": len(ingredients)}
+
+
 def tool_delete_recipe(args):
     recipe_id = args.get("recipe_id")
     if not isinstance(recipe_id, str) or not _RECIPE_ID.match(recipe_id.strip()):
@@ -244,6 +275,10 @@ def tool_search_recipes(args):
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 20:
         raise ValueError("limit must be an integer from 1 to 20")
     return flatten_recipe_search(get_client().search_recipes(query.strip()), limit)
+
+
+def tool_list_own_recipes(args):
+    return get_client().list_own_recipes()
 
 
 def tool_get_recipe(args):
@@ -311,7 +346,7 @@ TOOLS = {
         "Preferences: 'cheapest' (lowest total cost for the amount, so a 250 g pack beats a 1 kg pack "
         "when 200 g is needed), 'best_value' (lowest price per kg or litre), 'organic' (only Bio products, "
         "cheapest first), 'conventional', 'smallest_pack', 'largest_pack'. Give amount like '300 g', "
-        "'0.5 l' or '3' (pieces) to get the packs to buy, the total cost and the leftover. Organic is "
+        "'0.5 l', '20 cl' or '3' (pieces) to get the packs to buy, the total cost and the leftover. Organic is "
         "recognised from the product name (Bio, Bioland, Demeter, Naturland). Set preference per item to "
         "mix, for example organic vegetables and cheapest pasta. exclude drops products whose name "
         "contains a word, such as 'mix' or 'stifte'. Returns best and a few alternatives per item and "
@@ -335,6 +370,18 @@ TOOLS = {
                     },
                 },
                 "preference": {"type": "string", "enum": list(finder.PREFERENCES), "default": "cheapest"},
+                "max_leftover_percent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Largest leftover, in percent of the amount. When the first choice leaves more, "
+                    "the lowest total cost within the limit wins, e.g. 50 with best_value",
+                },
+                "avoid_organic": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Leave out organic products unless there is nothing else",
+                },
+                "alternatives": {"type": "integer", "minimum": 0, "maximum": 10, "default": 3},
             },
             "required": ["items"],
         },
@@ -371,6 +418,12 @@ TOOLS = {
             "required": ["query"],
         },
         tool_search_recipes,
+    ),
+    "list_own_recipes": (
+        "List the user's own recipes (the app's 'Mes recettes' tab) with id and name. "
+        "Use get_recipe with the id to open one. search_recipes alone may not surface own recipes.",
+        {"type": "object", "properties": {}},
+        tool_list_own_recipes,
     ),
     "get_recipe": (
         "Show a recipe: name, description, preparation steps, ingredients with the Picnic product each maps to, "
@@ -426,6 +479,30 @@ TOOLS = {
         },
         tool_create_recipe,
     ),
+    "update_recipe": (
+        "Replace the products and portions of one of the user's own recipes, keeping its id and its name. "
+        "Use it instead of create_recipe when the recipe already exists, so no duplicate is made. ingredients "
+        "is the full new list, products left out are removed from the recipe. The name cannot be changed.",
+        {
+            "type": "object",
+            "properties": {
+                "recipe_id": _RECIPE,
+                "portions": {"type": "integer", "minimum": 1, "maximum": MAX_PORTIONS},
+                "ingredients": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": MAX_INGREDIENTS,
+                    "items": {
+                        "type": "object",
+                        "properties": {"product_id": _ID, "quantity": _COUNT},
+                        "required": ["product_id"],
+                    },
+                },
+            },
+            "required": ["recipe_id", "portions", "ingredients"],
+        },
+        tool_update_recipe,
+    ),
     "delete_recipe": (
         "Delete a recipe the user created with create_recipe. Only for user-created recipes, never Picnic's own.",
         {
@@ -461,10 +538,12 @@ _ANNOTATIONS = {
     "remove_from_cart": ("Remove a product from the cart", False, True, False),
     "clear_cart": ("Empty the cart", False, True, True),
     "search_recipes": ("Search recipes", True, False, True),
+    "list_own_recipes": ("List own recipes", True, False, True),
     "get_recipe": ("Show a recipe", True, False, True),
     "add_recipe_to_cart": ("Add a recipe to the cart", False, False, False),
     "remove_recipe_from_cart": ("Remove a recipe from the cart", False, True, True),
     "create_recipe": ("Save your own recipe", False, False, False),
+    "update_recipe": ("Update your own recipe", False, True, True),
     "delete_recipe": ("Delete your own recipe", False, True, True),
     "get_delivery_slots": ("Show delivery slots", True, False, True),
     "get_order_history": ("Show past orders", True, False, True),

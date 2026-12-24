@@ -74,10 +74,12 @@ The server talks to one place: the Picnic API at `storefront-prod.<country>.picn
 | `remove_from_cart` | Remove a quantity of a product. |
 | `clear_cart` | Empty the cart. |
 | `search_recipes` | Search Picnic's recipes and your own. Returns id, name, duration and labels such as Vegan. |
+| `list_own_recipes` | List your own recipes (the app's "Mes recettes" tab) with id and name; open one with `get_recipe`. `search_recipes` alone may not surface own recipes. |
 | `get_recipe` | Show a recipe: preparation steps, ingredients with the product each maps to, amounts, and nutrition per portion. |
 | `add_recipe_to_cart` | Add a recipe's ingredients to the cart like the app's add-all button, with portions and optional ingredients to include or skip. |
 | `remove_recipe_from_cart` | Take a recipe's ingredients out of the cart again. |
 | `create_recipe` | Save your own recipe in the Picnic app ("Eigenes Rezept") from a name, portions and ingredient product ids. Does not touch the cart. |
+| `update_recipe` | Replace the products and portions of one of your own recipes, keeping its id and name. The name cannot be changed. |
 | `delete_recipe` | Delete a recipe you created with `create_recipe`. |
 | `get_delivery_slots` | List bookable delivery windows for the current cart, soonest first. Does not book one. |
 | `get_order_history` | List recent completed deliveries with date, delivery window and total paid. It does not include the products. |

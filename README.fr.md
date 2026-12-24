@@ -74,10 +74,12 @@ Le serveur ne communique qu'avec un seul endroit, l'API Picnic à `storefront-pr
 | `remove_from_cart` | Retire une quantité d'un produit. |
 | `clear_cart` | Vide le panier. |
 | `search_recipes` | Cherche dans les recettes de Picnic et dans les tiennes. Renvoie l'identifiant, le nom, la durée et des étiquettes comme Vegan. |
+| `list_own_recipes` | Liste tes propres recettes (onglet « Mes recettes » de l'app) avec id et nom ; ouvre-en une avec `get_recipe`. `search_recipes` seul peut ne pas remonter les recettes perso. |
 | `get_recipe` | Affiche une recette avec les étapes de préparation, les ingrédients et le produit associé, les quantités et les valeurs nutritionnelles par portion. |
 | `add_recipe_to_cart` | Ajoute les ingrédients d'une recette au panier comme le bouton tout ajouter de l'application, avec les portions et des ingrédients facultatifs à inclure ou à ignorer. |
 | `remove_recipe_from_cart` | Retire de nouveau du panier les ingrédients d'une recette. |
 | `create_recipe` | Enregistre ta propre recette dans l'application Picnic (« Eigenes Rezept ») à partir d'un nom, de portions et des identifiants de produits des ingrédients. Ne touche pas au panier. |
+| `update_recipe` | Remplace les produits et les portions d'une de vos recettes, en gardant son id et son nom. Le nom ne peut pas être modifié. |
 | `delete_recipe` | Supprime une recette que tu as créée avec `create_recipe`. |
 | `get_delivery_slots` | Liste les créneaux de livraison réservables pour le panier actuel, le plus proche en premier. N'en réserve aucun. |
 | `get_order_history` | Liste les dernières livraisons terminées avec la date, le créneau et le montant payé. Les produits n'y figurent pas. |

@@ -74,10 +74,12 @@ Der Server spricht mit genau einer Stelle, der Picnic-API unter `storefront-prod
 | `remove_from_cart` | Entfernt eine Menge eines Produkts. |
 | `clear_cart` | Leert den Warenkorb. |
 | `search_recipes` | Durchsucht Picnics Rezepte und deine eigenen. Liefert ID, Name, Dauer und Labels wie Vegan. |
+| `list_own_recipes` | Listet deine eigenen Rezepte (Tab „Mes recettes" der App) mit ID und Name; zum Öffnen `get_recipe` mit der ID verwenden. `search_recipes` allein findet eigene Rezepte möglicherweise nicht. |
 | `get_recipe` | Zeigt ein Rezept mit Zubereitungsschritten, Zutaten samt zugeordnetem Produkt, Mengen und Nährwerten pro Portion. |
 | `add_recipe_to_cart` | Legt die Zutaten eines Rezepts in den Warenkorb wie die Alles-hinzufügen-Taste der App, mit Portionen und optionalen Zutaten zum Einschließen oder Weglassen. |
 | `remove_recipe_from_cart` | Nimmt die Zutaten eines Rezepts wieder aus dem Warenkorb. |
 | `create_recipe` | Speichert ein eigenes Rezept in der Picnic-App („Eigenes Rezept“) aus Name, Portionen und Produkt-IDs der Zutaten. Rührt den Warenkorb nicht an. |
+| `update_recipe` | Ersetzt Produkte und Portionen eines eigenen Rezepts, id und Name bleiben gleich. Der Name kann nicht geändert werden. |
 | `delete_recipe` | Löscht ein Rezept, das du mit `create_recipe` angelegt hast. |
 | `get_delivery_slots` | Listet buchbare Lieferfenster für den aktuellen Warenkorb, das früheste zuerst. Bucht keines. |
 | `get_order_history` | Listet die letzten abgeschlossenen Lieferungen mit Datum, Lieferfenster und bezahltem Betrag. Die Produkte sind nicht enthalten. |

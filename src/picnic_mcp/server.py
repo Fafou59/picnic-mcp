@@ -123,6 +123,26 @@ def tool_get_delivery_slots(args):
     return summarize_slots(get_client().get_delivery_slots(), _limit(args, 10, 40))
 
 
+def _find_slot(slot_id):
+    slots = summarize_slots(get_client().get_delivery_slots(), None)
+    return next((s for s in slots if s["slot_id"] == slot_id), None)
+
+
+def tool_set_delivery_slot(args):
+    slot_id = args.get("slot_id")
+    if not isinstance(slot_id, str) or not slot_id.strip():
+        raise ValueError("slot_id must be a non-empty string")
+    slot_id = slot_id.strip()
+    if _find_slot(slot_id) is None:
+        raise ValueError("this delivery slot is unknown or no longer available, call get_delivery_slots for the current ones")
+    get_client().set_delivery_slot(slot_id)
+    # Read the slots again: only Picnic's own list proves that the choice was kept.
+    slot = _find_slot(slot_id)
+    if slot is None or not slot["selected"]:
+        raise PicnicError("Picnic did not keep this delivery slot, call get_delivery_slots to see the current choice")
+    return slot
+
+
 def tool_get_order_history(args):
     return summarize_deliveries(get_client().get_deliveries(["COMPLETED"]), _limit(args, 10, 50))
 
@@ -518,6 +538,17 @@ TOOLS = {
         {"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 40, "default": 10}}},
         tool_get_delivery_slots,
     ),
+    "set_delivery_slot": (
+        "Choose the delivery window of the current cart, replacing the one chosen before. Pass a slot_id from "
+        "get_delivery_slots. Returns the slot once Picnic shows it as selected. Does not place an order: the user "
+        "still has to confirm and pay in the Picnic app before the order_by time.",
+        {
+            "type": "object",
+            "properties": {"slot_id": {"type": "string", "description": "slot_id from get_delivery_slots"}},
+            "required": ["slot_id"],
+        },
+        tool_set_delivery_slot,
+    ),
     "get_order_history": (
         "List the user's recent completed deliveries, newest first, with order time, delivery window and total "
         "paid in cents. It does not list the products in each order.",
@@ -546,6 +577,7 @@ _ANNOTATIONS = {
     "update_recipe": ("Update your own recipe", False, True, True),
     "delete_recipe": ("Delete your own recipe", False, True, True),
     "get_delivery_slots": ("Show delivery slots", True, False, True),
+    "set_delivery_slot": ("Choose the delivery slot", False, False, True),
     "get_order_history": ("Show past orders", True, False, True),
 }
 assert set(_ANNOTATIONS) == set(TOOLS), "every tool needs annotations"

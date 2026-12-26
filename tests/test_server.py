@@ -67,6 +67,22 @@ class FakeClient:
         self.calls.append(("add_recipe", recipe_id, portions, list(ingredient_ids)))
         return {"cart": {"total_price": 500, "items": []}}
 
+    slots = ("a", "b")
+    chosen = "a"
+    keeps_choice = True
+
+    def get_delivery_slots(self):
+        self.calls.append(("get_slots",))
+        rows = [{"slot_id": s, "window_start": s, "window_end": s, "cut_off_time": s, "is_available": True} for s in self.slots]
+        rows.append({"slot_id": "full", "window_start": "z", "is_available": False})
+        return {"delivery_slots": rows, "selected_slot": {"slot_id": self.chosen, "state": "IMPLICIT"}}
+
+    def set_delivery_slot(self, slot_id):
+        self.calls.append(("set_slot", slot_id))
+        if self.keeps_choice:
+            self.chosen = slot_id
+        return {}
+
     def remove_recipe_from_cart(self, recipe_id):
         self.calls.append(("remove_recipe", recipe_id))
         return {}
@@ -197,6 +213,23 @@ class ToolTests(unittest.TestCase):
         ]:
             self.assertTrue(call("create_recipe", args)["result"]["isError"], args)
         self.assertEqual(self.fake.calls, [])
+
+    def test_set_delivery_slot_chooses_it_and_checks_that_picnic_kept_it(self):
+        r = call("set_delivery_slot", {"slot_id": " b "})["result"]
+        self.assertFalse(r["isError"])
+        self.assertEqual(json.loads(r["content"][0]["text"]), {"slot_id": "b", "from": "b", "to": "b", "order_by": "b", "selected": True})
+        self.assertEqual(self.fake.calls, [("get_slots",), ("set_slot", "b"), ("get_slots",)])
+
+    def test_set_delivery_slot_refuses_bad_unknown_and_full_slots_without_a_change(self):
+        for args in ({}, {"slot_id": ""}, {"slot_id": 3}, {"slot_id": "nope"}, {"slot_id": "full"}):
+            self.assertTrue(call("set_delivery_slot", args)["result"]["isError"], args)
+        self.assertNotIn("set_slot", [c[0] for c in self.fake.calls])
+
+    def test_set_delivery_slot_reports_a_choice_that_picnic_did_not_keep(self):
+        self.fake.keeps_choice = False
+        r = call("set_delivery_slot", {"slot_id": "b"})["result"]
+        self.assertTrue(r["isError"])
+        self.assertIn("did not keep", r["content"][0]["text"])
 
     def test_update_recipe_keeps_the_id_and_the_name(self):
         rid = "5cd1376dad2843a998f6e114b078b1a9"

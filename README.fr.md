@@ -82,6 +82,7 @@ Le serveur ne communique qu'avec un seul endroit, l'API Picnic à `storefront-pr
 | `update_recipe` | Remplace les produits et les portions d'une de vos recettes, en gardant son id et son nom. Le nom ne peut pas être modifié. |
 | `delete_recipe` | Supprime une recette que tu as créée avec `create_recipe`. |
 | `get_delivery_slots` | Liste les créneaux de livraison réservables pour le panier actuel, le plus proche en premier. N'en réserve aucun. |
+| `set_delivery_slot` | Choisit le créneau de livraison du panier actuel. Ne passe pas commande. |
 | `get_order_history` | Liste les dernières livraisons terminées avec la date, le créneau et le montant payé. Les produits n'y figurent pas. |
 
 Chaque outil déclare un titre ainsi que les indications lecture seule, destructif, idempotent et monde ouvert, pour que les clients puissent demander confirmation avant ce qui supprime des données.

@@ -82,6 +82,7 @@ De server praat met één plek, de Picnic-API op `storefront-prod.<land>.picnici
 | `update_recipe` | Vervangt de producten en porties van een eigen recept, id en naam blijven gelijk. De naam kan niet worden gewijzigd. |
 | `delete_recipe` | Verwijdert een recept dat je met `create_recipe` hebt gemaakt. |
 | `get_delivery_slots` | Toont boekbare bezorgvensters voor het huidige winkelmandje, het vroegste eerst. Boekt er geen. |
+| `set_delivery_slot` | Kiest het bezorgvenster voor het huidige winkelmandje. Plaatst geen bestelling. |
 | `get_order_history` | Toont de laatste afgeronde bezorgingen met datum, bezorgvenster en betaald bedrag. De producten zijn niet inbegrepen. |
 
 Elke tool geeft een titel en de hints alleen-lezen, destructief, idempotent en open wereld op, zodat clients kunnen vragen voordat er iets wordt verwijderd.

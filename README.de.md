@@ -82,6 +82,7 @@ Der Server spricht mit genau einer Stelle, der Picnic-API unter `storefront-prod
 | `update_recipe` | Ersetzt Produkte und Portionen eines eigenen Rezepts, id und Name bleiben gleich. Der Name kann nicht geändert werden. |
 | `delete_recipe` | Löscht ein Rezept, das du mit `create_recipe` angelegt hast. |
 | `get_delivery_slots` | Listet buchbare Lieferfenster für den aktuellen Warenkorb, das früheste zuerst. Bucht keines. |
+| `set_delivery_slot` | Wählt das Lieferfenster für den aktuellen Warenkorb. Gibt keine Bestellung auf. |
 | `get_order_history` | Listet die letzten abgeschlossenen Lieferungen mit Datum, Lieferfenster und bezahltem Betrag. Die Produkte sind nicht enthalten. |
 
 Jedes Werkzeug deklariert einen Titel sowie die Hinweise schreibgeschützt, destruktiv, idempotent und offene Welt, damit Clients vor allem nachfragen können, was Daten entfernt.

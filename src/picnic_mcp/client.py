@@ -231,6 +231,10 @@ class PicnicClient:
     def get_delivery_slots(self):
         return self._get("/cart/delivery_slots")
 
+    def set_delivery_slot(self, slot_id: str):
+        """Choose the delivery window of the cart. It places no order, the user still confirms in the app."""
+        return self._post("/cart/set_delivery_slot", {"slot_id": str(slot_id)})
+
     def get_deliveries(self, filters=None):
         # Unsummarised deliveries were removed by Picnic, only the summary endpoint remains.
         return self._post("/deliveries/summary", list(filters or []))

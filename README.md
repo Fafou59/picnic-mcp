@@ -82,6 +82,7 @@ The server talks to one place: the Picnic API at `storefront-prod.<country>.picn
 | `update_recipe` | Replace the products and portions of one of your own recipes, keeping its id and name. The name cannot be changed. |
 | `delete_recipe` | Delete a recipe you created with `create_recipe`. |
 | `get_delivery_slots` | List bookable delivery windows for the current cart, soonest first. Does not book one. |
+| `set_delivery_slot` | Choose the delivery window of the current cart. Places no order. |
 | `get_order_history` | List recent completed deliveries with date, delivery window and total paid. It does not include the products. |
 
 Every tool declares a title and the read-only, destructive, idempotent and open-world hints, so clients can ask before anything that removes data.

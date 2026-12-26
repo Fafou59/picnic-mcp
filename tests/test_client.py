@@ -131,13 +131,15 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(json.loads(req.data), ["COMPLETED"])
 
     def test_cart_mutations_use_expected_paths_and_bodies(self):
-        op = FakeOpener(FakeResponse({}), FakeResponse({}), FakeResponse({}))
+        op = FakeOpener(FakeResponse({}), FakeResponse({}), FakeResponse({}), FakeResponse({}))
         c = PicnicClient(opener=op)
         c.add_product("123", 2)
         c.remove_product("123")
         c.clear_cart()
+        c.set_delivery_slot("slot-1")
         paths = [r.full_url.split("/api/15")[1] for r in op.requests]
-        self.assertEqual(paths, ["/cart/add_product", "/cart/remove_product", "/cart/clear"])
+        self.assertEqual(paths, ["/cart/add_product", "/cart/remove_product", "/cart/clear", "/cart/set_delivery_slot"])
+        self.assertEqual(json.loads(op.requests[3].data), {"slot_id": "slot-1"})
         self.assertEqual(json.loads(op.requests[0].data), {"product_id": "123", "count": 2})
         self.assertEqual(json.loads(op.requests[1].data), {"product_id": "123", "count": 1})
 

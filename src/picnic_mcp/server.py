@@ -447,7 +447,8 @@ TOOLS = {
     ),
     "get_recipe": (
         "Show a recipe: name, description, preparation steps, ingredients with the Picnic product each maps to, "
-        "amounts, and nutrition per portion (energy, fat, carbohydrates, sugar, protein, salt, fibre). Each "
+        "amounts with the number of portions they are for (null for own recipes), and nutrition per portion "
+        "(energy, fat, carbohydrates, sugar, protein, salt, fibre). Each "
         "ingredient has a kind: 'needed' (added to the cart by default), 'probably_at_home' (the app's 'Bestimmt "
         "noch zuhause' section, such as onions), 'pantry' (oil, salt, spices, also listed in own_ingredients) or "
         "'alternative' (a variant of a needed ingredient). Only 'needed' ones are selected by default.",

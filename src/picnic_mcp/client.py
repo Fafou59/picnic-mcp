@@ -351,7 +351,9 @@ _KINDS = {
     "CUPBOARD": "pantry",
 }
 _OWN_INGREDIENTS = re.compile(r'"markdown": "\*\*Eigene Zutaten:\*\* ([^"]+)"')
-_STEP_LABEL = re.compile(r"^Schritt \d+$")
+# German and French labels, both seen in live pages.
+_STEP_LABEL = re.compile(r"^(?:Schritt|Étape) \d+$")
+_PORTIONS = re.compile(r"^(\d+) (?:Portion(?:en)?|portions?)$")
 _NUTRITION_ROW = re.compile(r'"accessibilityLabel": "([^",]{2,60}), ([^"]{1,30})"')
 
 
@@ -411,8 +413,8 @@ def flatten_recipe_search(payload, limit: int = 10):
     return out
 
 
-def _instruction_steps(page):
-    """The preparation steps from the instructions block, as plain sentences."""
+def _instructions(page):
+    """The portions the amounts are meant for (None if absent) and the preparation steps, as plain sentences."""
     blocks = []
 
     def find(node):
@@ -428,11 +430,17 @@ def _instruction_steps(page):
 
     find(page)
     steps = []
-    texts = _markdowns(blocks[0]) if blocks else []
+    portions = None
+    texts = [_plain(t) for t in _markdowns(blocks[0])] if blocks else []
+    for text in texts:
+        if _STEP_LABEL.match(text):
+            break
+        if match := _PORTIONS.match(text):
+            portions = int(match.group(1))
     for label, text in zip(texts, texts[1:]):
         if _STEP_LABEL.match(label):
-            steps.append(_plain(text).replace("**", ""))
-    return steps
+            steps.append(text.replace("**", ""))
+    return portions, steps
 
 
 def parse_recipe(page, title_page=None):
@@ -478,6 +486,7 @@ def parse_recipe(page, title_page=None):
     for name, amount in _AMOUNT_LINE.findall(flat):
         if not name.endswith(":") and (name, _plain(amount)) not in amounts:
             amounts.append((name, _plain(amount)))
+    portions, steps = _instructions(page)
     start = flat.find("hrwerte")
     nutrition = {}
     if start >= 0:
@@ -497,7 +506,8 @@ def parse_recipe(page, title_page=None):
         "description": description,
         "ingredients": ingredients,
         "amounts": [{"ingredient": n, "amount": a} for n, a in amounts],
-        "instructions": _instruction_steps(page),
+        "portions": portions,
+        "instructions": steps,
         "own_ingredients": (_OWN_INGREDIENTS.search(flat).group(1) if _OWN_INGREDIENTS.search(flat) else None),
         "nutrition_per_portion": nutrition,
     }

@@ -320,10 +320,28 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(recipe["instructions"], ["300 g Nudeln kochen.", "Servieren."])
         self.assertEqual(recipe["own_ingredients"], "Rapsöl, Salz")
 
+    def test_parse_recipe_reads_french_steps_and_the_portions(self):
+        page = {"steps": {"id": "instructions-block", "c": [
+            {"markdown": "On passe à l’action"}, {"markdown": "4 portions"},
+            {"markdown": "Étape 1"}, {"markdown": "Couper le **poireau** en rondelles."},
+            {"markdown": "Étape 2"}, {"markdown": "Servir."}]}}
+        recipe = parse_recipe(page)
+        self.assertEqual(recipe["instructions"], ["Couper le poireau en rondelles.", "Servir."])
+        self.assertEqual(recipe["portions"], 4)
+
+    def test_parse_recipe_takes_the_portions_from_the_header_only(self):
+        def portions(*texts):
+            return parse_recipe({"id": "instructions-block", "c": [{"markdown": t} for t in texts]})["portions"]
+
+        self.assertEqual(portions("So wird's gemacht", "2 Portionen", "Schritt 1", "Servieren."), 2)
+        self.assertEqual(portions("1 portion", "Étape 1", "Servir."), 1)
+        self.assertIsNone(portions("On passe à l’action", "Étape 1", "6 portions"))
+
     def test_parse_recipe_tolerates_an_empty_page(self):
         recipe = parse_recipe({})
         self.assertEqual((recipe["name"], recipe["ingredients"], recipe["nutrition_per_portion"]), (None, [], {}))
         self.assertEqual((recipe["instructions"], recipe["own_ingredients"]), ([], None))
+        self.assertIsNone(recipe["portions"])
 
     def test_summarize_cart_extracts_quantity_and_total(self):
         cart = {
